@@ -10,12 +10,16 @@ async function connect(url) {
     ?.split(",")
     .map(server => server.trim())
     .filter(Boolean);
-  if (configuredDnsServers?.length) dns.setServers(configuredDnsServers);
+  if (configuredDnsServers && configuredDnsServers.length > 0) {
+    dns.setServers(configuredDnsServers);
+  }
 
   const client = new MongoClient(url, {
     appName: "anil-decoration-app",
     connectTimeoutMS: 10000,
-    serverSelectionTimeoutMS: 10000,
+    serverSelectionTimeoutMS: 15000,
+    family: 4,
+    retryWrites: true,
     socketTimeoutMS: 45000,
     maxPoolSize: 20,
   });
@@ -26,7 +30,10 @@ async function connect(url) {
   } catch (error) {
     await client.close().catch(() => {});
     const message = String(error.message || error).replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, "<redacted MongoDB URI>");
-    console.error("MongoDB connection failed:", error.name, message, error.reason?.type);
+    const hosts = error.reason?.servers instanceof Map
+      ? [...error.reason.servers.keys()].map(address => String(address).replace(/:\d+$/, ""))
+      : [];
+    console.error("MongoDB connection failed:", error.name, message, hosts);
     throw new Error("MongoDB connection failed: " + error.name + ". Check Atlas connectivity, network access, and database status.", { cause: error });
   }
   const db = client.db("anil_decoration");

@@ -1,5 +1,6 @@
 // Start here:  npm start
 const { MongoStore } = require("connect-mongo");
+const express = require("express");
 const { connect } = require("./db");
 const { seed } = require("./seed");
 const { createApp } = require("./app");
@@ -16,7 +17,6 @@ async function start() {
     ADMIN_PASSWORD,
     FRONTEND_ORIGIN,
     NODE_ENV,
-    PORT = 3000,
   } = process.env;
   const invalidSettings = [
     [!MONGO_URI, "MONGO_URI must be set"],
@@ -28,7 +28,41 @@ async function start() {
     for (const message of invalidSettings) console.error(message);
     process.exit(1);
   }
-  const store = await connect(MONGO_URI);
+  const app = express();
+  app.get("/health", (_request, response) => response.json({ ok: true }));
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => console.log("Website running on port " + port));
+
+  let atlasHost = "unavailable";
+  try {
+    atlasHost = new URL(MONGO_URI).hostname || atlasHost;
+  } catch {
+    // Never log the URI when it cannot be parsed.
+  }
+  console.log("Atlas host:", atlasHost);
+  console.log("Node version:", process.version);
+  try {
+    const response = await fetch("https://api.ipify.org", { signal: AbortSignal.timeout(5000) });
+    const address = (await response.text()).trim();
+    if (response.ok && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(address)) {
+      console.log("Outbound IP:", address);
+    }
+  } catch {
+    // Public IP diagnostics are best effort.
+  }
+
+  let store;
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try {
+      store = await connect(MONGO_URI);
+      break;
+    } catch (error) {
+      const message = String(error.message || error).replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, "<redacted MongoDB URI>");
+      console.error(`MongoDB startup attempt ${attempt} of 5 failed:`, error.name, message);
+      if (attempt === 5) throw error;
+      await new Promise(resolve => setTimeout(resolve, 10000));
+    }
+  }
   if ((await store.getAdmins()).length === 0) {
     if (!SETUP_KEY || SETUP_KEY.length < 32) {
       await store.client.close();
@@ -41,7 +75,7 @@ async function start() {
   }
   await seed(store);
   await store.initializePhotoOrder();
-  const app = createApp({
+  const application = createApp({
     store,
     sessionStore: MongoStore.create({ client: store.client, dbName: "anil_decoration" }),
     sessionSecret: SESSION_SECRET,
@@ -51,7 +85,7 @@ async function start() {
     production: NODE_ENV === "production",
     frontendOrigin: FRONTEND_ORIGIN,
   });
-  app.listen(PORT, () => console.log("Website running on http://localhost:" + PORT));
+  app.use(application);
 }
 
 start().catch(error => {
