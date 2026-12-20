@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "vite --configLoader runner",
-    "build": "vite build --configLoader runner",
+    "build": "vite build",
     "build:pages": "cross-env GITHUB_PAGES=true vite build --configLoader runner",
     "postbuild:pages": "node scripts/prepare-pages.mjs",
     "deploy": "npm run build:pages && gh-pages -d dist"

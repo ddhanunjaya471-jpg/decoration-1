@@ -10,6 +10,7 @@
     "start": "npm run start --workspace backend",
     "dev": "npm run dev --workspace frontend --",
     "build": "npm run build --workspace frontend",
+    "build:frontend": "npm run build --workspace frontend",
     "build:pages": "npm run build:pages --workspace frontend",
     "deploy": "npm run deploy --workspace frontend",
     "test": "npm run test --workspace backend",
