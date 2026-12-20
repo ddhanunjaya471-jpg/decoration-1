@@ -1,7 +1,8 @@
 // Forgot the passwords?  npm run reset-admins
 // Then open /admin/setup again to create the configured admin account.
 const { connect } = require("./db");
-try { process.loadEnvFile(); } catch {}
+const path = require("node:path");
+try { process.loadEnvFile(path.join(__dirname, ".env")); } catch {}
 
 connect(process.env.MONGODB_URI).then(async store => {
   await store.removeAdmins();

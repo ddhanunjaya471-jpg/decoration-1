@@ -24,10 +24,10 @@ function reactPageRoutes() {
 }
 
 export default defineConfig({
-  base: process.env.GITHUB_PAGES === 'true' ? '/Decoration-/' : '/',
+  base: process.env.GITHUB_PAGES === 'true' ? '/decoration-1/' : '/',
   plugins: [reactPageRoutes(), react()],
   publicDir: false,
-  build: { outDir: 'public/build', emptyOutDir: true },
+  build: { outDir: 'dist', emptyOutDir: true },
   server: {
     proxy: {
       '/api': 'http://localhost:3000',

@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const staticAssets = [
-  ['public/images', 'public/build/images'],
-  ['public/fonts', 'public/build/fonts'],
-  ['seed/photos', 'public/build/seed/photos'],
+  ['public/images', 'dist/images'],
+  ['public/fonts', 'dist/fonts'],
+  ['seed/photos', 'dist/seed/photos'],
 ];
 
 for (const [source, destination] of staticAssets) {
@@ -16,6 +16,6 @@ for (const [source, destination] of staticAssets) {
 }
 
 await cp(
-  resolve(projectRoot, 'public/build/index.html'),
-  resolve(projectRoot, 'public/build/404.html'),
+  resolve(projectRoot, 'dist/index.html'),
+  resolve(projectRoot, 'dist/404.html'),
 );

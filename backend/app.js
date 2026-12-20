@@ -32,7 +32,10 @@ function createApp({
   frontendOrigin = DEFAULT_FRONTEND_ORIGIN,
 }) {
   const app = express();
-  const adminFile = name => path.join(__dirname, "admin", name);
+  const frontendRoot = path.join(__dirname, "..", "frontend");
+  const frontendBuild = path.join(frontendRoot, "dist");
+  const frontendPublic = path.join(frontendRoot, "public");
+  const adminFile = name => path.join(__dirname, "..", "admin", name);
   const photoPageSize = 60;
   const maxPhotoPageSize = 100;
   let activeUploads = 0;
@@ -88,10 +91,10 @@ function createApp({
   }));
 
   // ---------- customer website ----------
-  app.get("/qr.html", (req, res) => res.sendFile(path.join(__dirname, "public", "build", "index.html")));
-  app.use(express.static(path.join(__dirname, "public", "build")));
-  app.use(express.static(path.join(__dirname, "public")));
-  app.use("/seed/photos", express.static(path.join(__dirname, "seed", "photos"), { index: false }));
+  app.get("/qr.html", (req, res) => res.sendFile(path.join(frontendBuild, "index.html")));
+  app.use(express.static(frontendBuild));
+  app.use(express.static(frontendPublic));
+  app.use("/seed/photos", express.static(path.join(frontendRoot, "seed", "photos"), { index: false }));
 
   app.get("/api/photos", async (req, res) => {
     const pageValue = req.query.page === undefined ? "1" : String(req.query.page);
@@ -141,16 +144,16 @@ function createApp({
     if (loggedIn(req)) return res.redirect("/admin/dashboard");
     const admins = await store.getAdmins();
     if (admins.length === 0) return res.redirect("/admin/setup");
-    res.sendFile(path.join(__dirname, "public", "build", "index.html"));
+    res.sendFile(path.join(frontendBuild, "index.html"));
   });
   app.get("/admin/setup", async (req, res) => {
     const admins = await store.getAdmins();
     if (admins.length > 0) return res.redirect("/admin");
-    res.sendFile(path.join(__dirname, "public", "build", "index.html"));
+    res.sendFile(path.join(frontendBuild, "index.html"));
   });
   app.get("/admin/dashboard", (req, res) => {
     if (!loggedIn(req)) return res.redirect("/admin");
-    res.sendFile(path.join(__dirname, "public", "build", "index.html"));
+    res.sendFile(path.join(frontendBuild, "index.html"));
   });
   app.get("/admin/profile.jpg", needLogin, (req, res) => res.sendFile(adminFile("profile.jpg")));
   for (const name of ["admin.css", "setup.js", "login.js", "dashboard.js"]) {

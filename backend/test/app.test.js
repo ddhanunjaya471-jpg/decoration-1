@@ -7,6 +7,7 @@ const test = require("node:test");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const { createApp } = require("../app");
+const { seed } = require("../seed");
 
 const USERNAME = "audit-admin";
 const PASSWORD = randomBytes(24).toString("base64url");
@@ -101,6 +102,26 @@ async function uploadPhoto(baseUrl, cookie, image) {
   });
 }
 
+test("first-start photo seed reads all source photos from the frontend folder", async () => {
+  const added = [];
+  let markedSeeded = false;
+  await seed({
+    isSeeded: async () => false,
+    addSeedPhoto: async (key, photo) => {
+      added.push({
+        key,
+        hasImage: Buffer.isBuffer(photo.image),
+        hasThumb: Buffer.isBuffer(photo.thumb),
+      });
+    },
+    markSeeded: async () => { markedSeeded = true; },
+  });
+
+  assert.equal(added.length, 57);
+  assert.ok(added.every(photo => photo.hasImage && photo.hasThumb));
+  assert.equal(markedSeeded, true);
+});
+
 test("photo API applies pagination and category filters", async t => {
   const harness = await createHarness(t);
   const response = await fetch(`${harness.baseUrl}/api/photos?page=2&limit=40&category=birthday`);
@@ -132,6 +153,27 @@ test("built website assets and local fonts are served by the app", async t => {
     assert.equal((await fetch(`${harness.baseUrl}${assetPath}`)).status, 200);
   }
   assert.equal((await fetch(`${harness.baseUrl}/fonts/mukta-latin-400-normal.woff2`)).status, 200);
+  const seedPhoto = await fetch(`${harness.baseUrl}/seed/photos/birthday.jpg`);
+  assert.equal(seedPhoto.status, 200);
+  assert.match(seedPhoto.headers.get("content-type"), /image\/jpeg/);
+});
+
+test("admin profile and legacy assets remain available from the admin folder", async t => {
+  const harness = await createHarness(t);
+  const stylesheet = await fetch(`${harness.baseUrl}/admin/admin.css`);
+  const loginScript = await fetch(`${harness.baseUrl}/admin/login.js`);
+  const unauthorizedProfile = await fetch(`${harness.baseUrl}/admin/profile.jpg`);
+
+  assert.equal(stylesheet.status, 200);
+  assert.equal(loginScript.status, 200);
+  assert.equal(unauthorizedProfile.status, 401);
+
+  const cookie = await login(harness.baseUrl);
+  const profile = await fetch(`${harness.baseUrl}/admin/profile.jpg`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(profile.status, 200);
+  assert.match(profile.headers.get("content-type"), /image\/jpeg/);
 });
 
 test("bulk deletion accepts every selected ID beyond the former 500-ID cap", async t => {
@@ -273,7 +315,7 @@ test("missing photo image data returns 404", async t => {
 test("authenticated upload accepts a supported project photo", async t => {
   const harness = await createHarness(t);
   const cookie = await login(harness.baseUrl);
-  const image = await readFile(path.join(__dirname, "..", "seed", "photos", "birthday.jpg"));
+  const image = await readFile(path.join(__dirname, "..", "..", "frontend", "seed", "photos", "birthday.jpg"));
   const response = await uploadPhoto(harness.baseUrl, cookie, image);
 
   assert.equal(response.status, 201);
@@ -285,7 +327,7 @@ test("authenticated upload accepts a supported project photo", async t => {
 test("upload processing rejects excess concurrent work", async t => {
   const harness = await createHarness(t, { uploadDelay: 500 });
   const cookie = await login(harness.baseUrl);
-  const image = await readFile(path.join(__dirname, "..", "seed", "photos", "birthday.jpg"));
+  const image = await readFile(path.join(__dirname, "..", "..", "frontend", "seed", "photos", "birthday.jpg"));
   const responses = await Promise.all([
     uploadPhoto(harness.baseUrl, cookie, image),
     uploadPhoto(harness.baseUrl, cookie, image),
@@ -327,7 +369,7 @@ test("rate limit blocks setup and upload attempts", async t => {
     rateLimitCount: 31,
   });
   const cookie = await login(uploadHarness.baseUrl);
-  const image = await readFile(path.join(__dirname, "..", "seed", "photos", "birthday.jpg"));
+  const image = await readFile(path.join(__dirname, "..", "..", "frontend", "seed", "photos", "birthday.jpg"));
   const uploadResponse = await uploadPhoto(uploadHarness.baseUrl, cookie, image);
 
   assert.equal(uploadResponse.status, 429);

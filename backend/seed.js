@@ -5,7 +5,7 @@ const path = require("path");
 
 async function seed(store) {
   if (await store.isSeeded()) return;
-  const folder = path.join(__dirname, "seed");
+  const folder = path.join(__dirname, "..", "frontend", "seed");
   const list = JSON.parse(await fs.readFile(path.join(folder, "photos.json"), "utf8"));
   console.log("First start: saving " + list.length + " photos in the database...");
   for (let i = 0; i < list.length; i++) {

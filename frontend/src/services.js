@@ -7,7 +7,7 @@ export const cats = {
 };
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-const IS_GITHUB_PAGES = import.meta.env.BASE_URL === '/Decoration-/';
+const IS_GITHUB_PAGES = import.meta.env.BASE_URL === '/decoration-1/';
 
 function isGitHubPagesUrl(value) {
   try {

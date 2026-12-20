@@ -31,15 +31,15 @@ jobs:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
       - name: Include static site assets
         run: |
-          mkdir -p public/build/images public/build/seed/photos public/build/fonts
-          cp -R public/images/. public/build/images/
-          cp -R public/fonts/. public/build/fonts/
-          cp -R seed/photos/. public/build/seed/photos/
-          cp public/build/index.html public/build/404.html
+          mkdir -p frontend/dist/images frontend/dist/seed/photos frontend/dist/fonts
+          cp -R frontend/public/images/. frontend/dist/images/
+          cp -R frontend/public/fonts/. frontend/dist/fonts/
+          cp -R frontend/seed/photos/. frontend/dist/seed/photos/
+          cp frontend/dist/index.html frontend/dist/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: public/build
+          path: frontend/dist
 
   deploy:
     environment:

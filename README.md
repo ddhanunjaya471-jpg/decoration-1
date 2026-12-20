@@ -1,20 +1,26 @@
 # Anil Garfoor Supplier - website with admin panel
 
 ## What each part does
-- **public/**  the customer website (same design as before)
-- **admin/**   login, account creation and dashboard pages
-- **app.js**   the server: login, upload, delete
-- **db.js**    saves and reads data in MongoDB
-- **seed/**    your old photos, copied into the database on the first start
+- **admin/**   admin profile and retained admin assets
+- **frontend/** React/Vite customer website and admin screens
+- **backend/** Express API, MongoDB connection, database logic, and photo seeding
+- **frontend/seed/** the single source for the saved gallery and first-start database import
+- **package.json** npm workspace commands for the frontend and backend
 
 A server is needed because a password can only be checked safely away from the customer's phone.
 
 ```
-anil-decoration-app/
-  server.js  app.js  db.js  seed.js  reset-admins.js
-  package.json  .env.example
-  public/   admin/   seed/
+Decoration/
+  admin/
+  frontend/
+    src/  public/  seed/  scripts/
+  backend/
+    server.js  app.js  db.js  seed.js  reset-admins.js  test/
+  README.md  package.json  package-lock.json
+  .gitignore  .github/workflows/
 ```
+
+The root package manifest manages npm workspaces. GitHub Actions requires its workflow under the root `.github/workflows/` directory.
 
 ## Step 1: Create the free database (MongoDB Atlas)
 1. Sign up at mongodb.com/atlas and create a **free** cluster.
@@ -26,12 +32,13 @@ anil-decoration-app/
 Install Node.js (LTS) from nodejs.org. Unzip, open the folder in VS Code, then in the terminal:
 
 ```
-npm install
+npm ci
 npm run build
-copy .env.example .env        (Mac/Linux: cp .env.example .env)
+Copy-Item backend\.env.example backend\.env
+# Mac/Linux: cp backend/.env.example backend/.env
 ```
 
-Open `.env` and set the required variables. Generate independent random values for `SESSION_SECRET` and `SETUP_KEY` with:
+Open `backend/.env` and set the required variables. Generate independent random values for `SESSION_SECRET` and `SETUP_KEY` with:
 
 ```
 node -p "require('node:crypto').randomBytes(32).toString('base64url')"
@@ -55,7 +62,7 @@ Website running on http://localhost:3000
 
 ## Step 3: Create the admin account
 1. Open http://localhost:3000 and tap the **A** logo.
-2. Set `ADMIN_USERNAME` and a strong `ADMIN_PASSWORD` in `.env`.
+2. Set `ADMIN_USERNAME` and a strong `ADMIN_PASSWORD` in `backend/.env`.
 3. Type your `SETUP_KEY`, then choose **Create admin account**.
 4. The username and password are shown once on the setup page. The response is sent with `Cache-Control: no-store`; keep the setup page private and do not capture its response in logs or recordings.
 
@@ -71,18 +78,17 @@ Uploads are limited to 15 MB and 40 megapixels per photo, 30 attempts per client
 
 ## GitHub Pages (static website only)
 
-The GitHub Pages workflow builds the React site at the `/Decoration-/` project path and includes the saved gallery photos and public images. This repository also has an `npm run deploy` command that publishes `public/build` to the `gh-pages` branch. Choose only one deployment method in **Settings > Pages**: **GitHub Actions**, or **Deploy from a branch** with `gh-pages` and `/(root)`. If using the branch method, disable the `Deploy GitHub Pages` workflow so the two methods do not compete.
+The GitHub Pages workflow builds the React site at the `/decoration-1/` project path and includes the saved gallery photos and public images. The build output is `frontend/dist`. The `npm run deploy` command publishes it to the `gh-pages` branch. Choose only one deployment method in **Settings > Pages**: **GitHub Actions**, or **Deploy from a branch** with `gh-pages` and `/(root)`. If using the branch method, disable the `Deploy GitHub Pages` workflow so the two methods do not compete.
 
 GitHub Pages cannot run the Express API or connect to MongoDB. To connect the Pages frontend to the Render backend, add the repository Actions variable `VITE_API_URL` with the backend's HTTPS origin (for example, `https://your-service.onrender.com`, without a trailing slash). The workflow passes that public URL into the frontend build; when it is unset, the site uses the saved photos and explains that admin APIs need a backend URL. For branch deployment, set `VITE_API_URL` in the local build environment (for example, an untracked `.env.production.local`) before running `npm run deploy`.
 
 On Render, set `FRONTEND_ORIGIN` to `https://ddhanunjaya471-jpg.github.io`. The backend allows credentialed requests only from that origin (and its own same-origin pages), and production session cookies use `SameSite=None; Secure` for cross-site requests. Do not put database credentials or other secrets in `VITE_*` variables because frontend build variables are public.
 
 ## Step 4: Put the full application online (Render, free)
-1. Upload this folder to a **private** GitHub repository (`.env` and `node_modules` are skipped automatically).
-2. On render.com: **New > Web Service**, pick the repository.
-3. Build command: `npm install && npm run build`   Start command: `npm start`
-4. Add environment variables: `MONGODB_URI`, a newly generated `SESSION_SECRET` (32+ characters), `SETUP_KEY` (32+ characters until initial setup), `ADMIN_USERNAME`, `ADMIN_PASSWORD` (16+ characters and at most 72 UTF-8 bytes), `FRONTEND_ORIGIN` = `https://ddhanunjaya471-jpg.github.io`, and `NODE_ENV` = `production`.
-5. Open your new address. Make a new QR code at `your-address/qr.html`.
+1. On render.com: **New > Web Service**, pick the repository. Set **Root Directory** to the repository root so both workspaces and shared seed photos are available.
+2. Build command: `npm ci && npm run build`   Start command: `npm start`
+3. Add environment variables: `MONGODB_URI`, a newly generated `SESSION_SECRET` (32+ characters), `SETUP_KEY` (32+ characters until initial setup), `ADMIN_USERNAME`, `ADMIN_PASSWORD` (16+ characters and at most 72 UTF-8 bytes), `FRONTEND_ORIGIN` = `https://ddhanunjaya471-jpg.github.io`, and `NODE_ENV` = `production`.
+4. Open your new address. Make a new QR code at `your-address/qr.html`.
 
 The free plan sleeps when nobody visits, so the first open can take about a minute.
 The app emits HSTS only when it receives a secure request in production. Confirm TLS termination and the forwarded-protocol header at the hosting proxy before relying on HSTS. A changed session secret signs out existing sessions; no admin or photo records are changed.

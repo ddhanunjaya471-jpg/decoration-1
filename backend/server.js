@@ -3,8 +3,9 @@ const { MongoStore } = require("connect-mongo");
 const { connect } = require("./db");
 const { seed } = require("./seed");
 const { createApp } = require("./app");
+const path = require("node:path");
 
-try { process.loadEnvFile(); } catch { /* no .env file: the host gives the settings */ }
+try { process.loadEnvFile(path.join(__dirname, ".env")); } catch { /* no .env file: the host gives the settings */ }
 
 async function start() {
   const {
@@ -20,7 +21,7 @@ async function start() {
   if (!MONGODB_URI || !SESSION_SECRET || SESSION_SECRET.length < 32
       || !ADMIN_USERNAME || !/^[a-z0-9_-]{3,32}$/i.test(ADMIN_USERNAME)
       || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 16) {
-    console.error("Set MONGODB_URI, SESSION_SECRET (32+ characters), ADMIN_USERNAME, and ADMIN_PASSWORD (16+ characters). See .env.example");
+    console.error("Set MONGODB_URI, SESSION_SECRET (32+ characters), ADMIN_USERNAME, and ADMIN_PASSWORD (16+ characters). See backend/.env.example");
     process.exit(1);
   }
   const store = await connect(MONGODB_URI);
