@@ -18,10 +18,14 @@ async function start() {
     NODE_ENV,
     PORT = 3000,
   } = process.env;
-  if (!MONGO_URI || !SESSION_SECRET || SESSION_SECRET.length < 32
-      || !ADMIN_USERNAME || !/^[a-z0-9_-]{3,32}$/i.test(ADMIN_USERNAME)
-      || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 16) {
-    console.error("Set MONGO_URI, SESSION_SECRET (32+ characters), ADMIN_USERNAME, and ADMIN_PASSWORD (16+ characters).");
+  const invalidSettings = [
+    [!MONGO_URI, "MONGO_URI must be set"],
+    [!SESSION_SECRET || SESSION_SECRET.length < 32, "SESSION_SECRET must be at least 32 characters"],
+    [!ADMIN_USERNAME || !/^[a-z0-9_-]{3,32}$/i.test(ADMIN_USERNAME), "ADMIN_USERNAME must be 3 to 32 characters using only letters, numbers, underscores, or hyphens"],
+    [!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 16, "ADMIN_PASSWORD must be at least 16 characters"],
+  ].filter(([invalid]) => invalid).map(([, message]) => message);
+  if (invalidSettings.length) {
+    for (const message of invalidSettings) console.error(message);
     process.exit(1);
   }
   const store = await connect(MONGO_URI);
