@@ -9,7 +9,7 @@
     "reset-admins": "node reset-admins.js"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": "20.x"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
