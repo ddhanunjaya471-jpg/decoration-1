@@ -9,7 +9,7 @@ try { process.loadEnvFile(path.join(__dirname, ".env")); } catch { /* no .env fi
 
 async function start() {
   const {
-    MONGODB_URI,
+    MONGO_URI,
     SESSION_SECRET,
     SETUP_KEY,
     ADMIN_USERNAME,
@@ -18,13 +18,13 @@ async function start() {
     NODE_ENV,
     PORT = 3000,
   } = process.env;
-  if (!MONGODB_URI || !SESSION_SECRET || SESSION_SECRET.length < 32
+  if (!MONGO_URI || !SESSION_SECRET || SESSION_SECRET.length < 32
       || !ADMIN_USERNAME || !/^[a-z0-9_-]{3,32}$/i.test(ADMIN_USERNAME)
       || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 16) {
-    console.error("Set MONGODB_URI, SESSION_SECRET (32+ characters), ADMIN_USERNAME, and ADMIN_PASSWORD (16+ characters). See backend/.env.example");
+    console.error("Set MONGO_URI, SESSION_SECRET (32+ characters), ADMIN_USERNAME, and ADMIN_PASSWORD (16+ characters).");
     process.exit(1);
   }
-  const store = await connect(MONGODB_URI);
+  const store = await connect(MONGO_URI);
   if ((await store.getAdmins()).length === 0) {
     if (!SETUP_KEY || SETUP_KEY.length < 32) {
       await store.client.close();
@@ -51,6 +51,7 @@ async function start() {
 }
 
 start().catch(error => {
-  console.error("Could not start:", error.message);
+  const message = String(error.message || error).replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, "<redacted MongoDB URI>");
+  console.error("Could not start:", error.name, message, error.reason?.type);
   process.exit(1);
 });

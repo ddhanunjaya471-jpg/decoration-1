@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "test:db": "node testConnection.js",
     "test": "node --test",
     "reset-admins": "node reset-admins.js"
   },

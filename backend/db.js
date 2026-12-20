@@ -26,8 +26,8 @@ async function connect(url) {
   } catch (error) {
     await client.close().catch(() => {});
     const message = String(error.message || error).replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, "<redacted MongoDB URI>");
-    console.error("MongoDB connection failed:", error.code || error.name, message);
-    throw new Error("MongoDB connection failed: " + (error.code || error.name) + ". Check Atlas connectivity, network access, and database status.", { cause: error });
+    console.error("MongoDB connection failed:", error.name, message, error.reason?.type);
+    throw new Error("MongoDB connection failed: " + error.name + ". Check Atlas connectivity, network access, and database status.", { cause: error });
   }
   const db = client.db("anil_decoration");
   const photos = db.collection("photos");
