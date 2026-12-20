@@ -137,7 +137,10 @@ function Dashboard() {
   async function askDelete(ids) {
     if (!ids.length || busy) return;
     const noun = ids.length === 1 ? 'photo' : 'photos';
-    if (!window.confirm(`Delete ${ids.length} ${noun}? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete ${ids.length} ${noun}? This cannot be undone.`)) {
+      showMessage('Deletion cancelled. No photos were changed.');
+      return;
+    }
     setBusy(true);
     let deleted = 0;
     let missing = 0;
@@ -193,6 +196,7 @@ function Dashboard() {
 
   return <>
     <header className="top">
+      <a className="dashboard-home-link" href={import.meta.env.BASE_URL}>← View website</a>
       <img
         className="avatar"
         src={import.meta.env.VITE_API_URL ? apiUrl('/admin/profile.jpg') : `${import.meta.env.BASE_URL}admin/profile.jpg`}
@@ -267,7 +271,6 @@ function Dashboard() {
           </button>
         </div>}
       </section>}
-      <p><a href={import.meta.env.BASE_URL}>← View website</a></p>
     </main>
   </>;
 }
