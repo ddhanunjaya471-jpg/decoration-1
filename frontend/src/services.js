@@ -6,8 +6,11 @@ export const cats = {
   entrance_gate: 'Entrance Gate',
 };
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const IS_GITHUB_PAGES = import.meta.env.BASE_URL === '/decoration-1/';
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL
+  || (IS_GITHUB_PAGES ? 'https://decoration-1-backend.onrender.com' : '')
+).replace(/\/+$/, '');
 
 function isGitHubPagesUrl(value) {
   try {

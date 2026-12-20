@@ -1,12 +1,57 @@
 // Start here:  npm start
 const { MongoStore } = require("connect-mongo");
 const express = require("express");
+const session = require("express-session");
 const { connect } = require("./db");
 const { seed } = require("./seed");
 const { createApp } = require("./app");
 const path = require("node:path");
 
 try { process.loadEnvFile(path.join(__dirname, ".env")); } catch { /* no .env file: the host gives the settings */ }
+
+class DeferredSessionStore extends session.Store {
+  setBackingStore(store) {
+    this.backingStore = store;
+  }
+
+  get(sid, callback) {
+    if (!this.backingStore) return callback(null, null);
+    return this.backingStore.get(sid, callback);
+  }
+
+  set(sid, value, callback) {
+    if (!this.backingStore) return callback(new Error("Database is temporarily unavailable."));
+    return this.backingStore.set(sid, value, callback);
+  }
+
+  destroy(sid, callback) {
+    if (!this.backingStore) return callback(new Error("Database is temporarily unavailable."));
+    return this.backingStore.destroy(sid, callback);
+  }
+
+  touch(sid, value, callback) {
+    if (!this.backingStore) return callback(null);
+    return this.backingStore.touch(sid, value, callback);
+  }
+}
+
+function createDeferredDatabaseStore() {
+  let backingStore;
+  const store = new Proxy({}, {
+    get(_target, property) {
+      return (...args) => {
+        if (!backingStore) throw new Error("Database is temporarily unavailable.");
+        const method = backingStore[property];
+        return typeof method === "function" ? method.apply(backingStore, args) : method;
+      };
+    },
+  });
+  return {
+    store,
+    isReady: () => Boolean(backingStore),
+    setBackingStore: value => { backingStore = value; },
+  };
+}
 
 async function start() {
   const {
@@ -32,6 +77,20 @@ async function start() {
   app.get("/health", (_request, response) => response.json({ ok: true }));
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log("Website running on port " + port));
+
+  const database = createDeferredDatabaseStore();
+  const sessionStore = new DeferredSessionStore();
+  app.use(createApp({
+    store: database.store,
+    sessionStore,
+    sessionSecret: SESSION_SECRET,
+    setupKey: SETUP_KEY,
+    adminUsername: ADMIN_USERNAME,
+    adminPassword: ADMIN_PASSWORD,
+    production: NODE_ENV === "production",
+    frontendOrigin: FRONTEND_ORIGIN,
+    isDatabaseReady: database.isReady,
+  }));
 
   let atlasHost = "unavailable";
   try {
@@ -75,17 +134,8 @@ async function start() {
   }
   await seed(store);
   await store.initializePhotoOrder();
-  const application = createApp({
-    store,
-    sessionStore: MongoStore.create({ client: store.client, dbName: "anil_decoration" }),
-    sessionSecret: SESSION_SECRET,
-    setupKey: SETUP_KEY,
-    adminUsername: ADMIN_USERNAME,
-    adminPassword: ADMIN_PASSWORD,
-    production: NODE_ENV === "production",
-    frontendOrigin: FRONTEND_ORIGIN,
-  });
-  app.use(application);
+  database.setBackingStore(store);
+  sessionStore.setBackingStore(MongoStore.create({ client: store.client, dbName: "anil_decoration" }));
 }
 
 start().catch(error => {

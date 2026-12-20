@@ -30,6 +30,7 @@ function createApp({
   adminPassword,
   production,
   frontendOrigin = DEFAULT_FRONTEND_ORIGIN,
+  isDatabaseReady = () => true,
 }) {
   const app = express();
   const frontendRoot = path.join(__dirname, "..", "frontend");
@@ -39,11 +40,12 @@ function createApp({
   const photoPageSize = 60;
   const maxPhotoPageSize = 100;
   let activeUploads = 0;
-  const allowedOrigins = new Set([frontendOrigin]);
-  if (!production) {
-    allowedOrigins.add("http://localhost:5173");
-    allowedOrigins.add("http://127.0.0.1:5173");
-  }
+  const allowedOrigins = new Set([
+    DEFAULT_FRONTEND_ORIGIN,
+    frontendOrigin,
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ].filter(Boolean));
 
   app.disable("x-powered-by");
   if (production) app.set("trust proxy", 1); // needed on Render for secure cookies
@@ -61,8 +63,18 @@ function createApp({
     if (req.method === "OPTIONS") {
       if (!origin) return res.sendStatus(403);
       res.set("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS");
-      res.set("Access-Control-Allow-Headers", req.get("Access-Control-Request-Headers") || "Content-Type");
+      res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
       return res.sendStatus(204);
+    }
+    next();
+  });
+  app.use((req, res, next) => {
+    if (isDatabaseReady()) return next();
+    const databasePath = req.path === "/api" || req.path.startsWith("/api/")
+      || req.path === "/photos" || req.path.startsWith("/photos/")
+      || ["/admin", "/admin/", "/admin/setup", "/admin/dashboard", "/admin/profile.jpg"].includes(req.path);
+    if (databasePath) {
+      return res.status(503).json({ error: "Database is temporarily unavailable. Please try again shortly." });
     }
     next();
   });

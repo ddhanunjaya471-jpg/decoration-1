@@ -26,7 +26,7 @@ The root package manifest manages npm workspaces. GitHub Actions requires its wo
 1. Sign up at mongodb.com/atlas and create a **free** cluster.
 2. **Database Access**: create a dedicated application user with read/write access only to `anil_decoration`. Use a unique password and URL-encode reserved characters when putting it in the connection URI.
 3. **Network Access**: allow only the application's known outbound IP addresses or private network path. Do not use `0.0.0.0/0` as a permanent rule. If the hosting plan has dynamic egress, choose private connectivity or fixed egress; use a broad rule only temporarily and only after consciously accepting the exposure.
-4. **Connect > Drivers**: copy the connection string and set it as `MONGODB_URI`.
+4. **Connect > Drivers**: copy the connection string and set it as `MONGO_URI` for the backend.
 
 ## Step 2: Run it on your laptop
 Install Node.js (LTS) from nodejs.org. Unzip, open the folder in VS Code, then in the terminal:
@@ -80,14 +80,14 @@ Uploads are limited to 15 MB and 40 megapixels per photo, 30 attempts per client
 
 The GitHub Pages workflow builds the React site at the `/decoration-1/` project path and includes the saved gallery photos and public images. The build output is `frontend/dist`. The `npm run deploy` command publishes it to the `gh-pages` branch. Choose only one deployment method in **Settings > Pages**: **GitHub Actions**, or **Deploy from a branch** with `gh-pages` and `/(root)`. If using the branch method, disable the `Deploy GitHub Pages` workflow so the two methods do not compete.
 
-GitHub Pages cannot run the Express API or connect to MongoDB. To connect the Pages frontend to the Render backend, add the repository Actions variable `VITE_API_URL` with the backend's HTTPS origin (for example, `https://your-service.onrender.com`, without a trailing slash). The workflow passes that public URL into the frontend build; when it is unset, the site uses the saved photos and explains that admin APIs need a backend URL. For branch deployment, set `VITE_API_URL` in the local build environment (for example, an untracked `.env.production.local`) before running `npm run deploy`.
+GitHub Pages cannot run the Express API or connect to MongoDB. The Actions workflow builds the frontend with `VITE_API_URL=https://decoration-1-backend.onrender.com`. The centralized frontend API service also uses that Render origin by default for GitHub Pages builds. For a different backend, override `VITE_API_URL` in the local build environment (for example, an untracked `.env.production.local`) before running `npm run deploy`.
 
 On Render, set `FRONTEND_ORIGIN` to `https://ddhanunjaya471-jpg.github.io`. The backend allows credentialed requests only from that origin (and its own same-origin pages), and production session cookies use `SameSite=None; Secure` for cross-site requests. Do not put database credentials or other secrets in `VITE_*` variables because frontend build variables are public.
 
 ## Step 4: Put the full application online (Render, free)
 1. On render.com: **New > Web Service**, pick the repository. Set **Root Directory** to the repository root so both workspaces and shared seed photos are available.
 2. Build command: `npm ci && npm run build`   Start command: `npm start`
-3. Add environment variables: `MONGODB_URI`, a newly generated `SESSION_SECRET` (32+ characters), `SETUP_KEY` (32+ characters until initial setup), `ADMIN_USERNAME`, `ADMIN_PASSWORD` (16+ characters and at most 72 UTF-8 bytes), `FRONTEND_ORIGIN` = `https://ddhanunjaya471-jpg.github.io`, and `NODE_ENV` = `production`.
+3. Add environment variables: `MONGO_URI`, a newly generated `SESSION_SECRET` (32+ characters), `SETUP_KEY` (32+ characters until initial setup), `ADMIN_USERNAME`, `ADMIN_PASSWORD` (16+ characters and at most 72 UTF-8 bytes), `FRONTEND_ORIGIN` = `https://ddhanunjaya471-jpg.github.io`, and `NODE_ENV` = `production`.
 4. Open your new address. Make a new QR code at `your-address/qr.html`.
 
 The free plan sleeps when nobody visits, so the first open can take about a minute.
@@ -95,13 +95,13 @@ The app emits HSTS only when it receives a secure request in production. Confirm
 
 ### Rotating an exposed credential
 
-Do not paste credential values into chat. If an active Atlas password may have been exposed, create a replacement database user/password in Atlas with the same least-privilege scope, update the service's `MONGODB_URI`, verify the service starts, then revoke the old user. If `SESSION_SECRET` may have been exposed, replace it with a new random value and restart; this invalidates existing sessions only. If `SETUP_KEY` may have been exposed, replace it in the deployment environment; it cannot create another admin once an admin record exists. Do not run `reset-admins` as part of rotation.
+Do not paste credential values into chat. If an active Atlas password may have been exposed, create a replacement database user/password in Atlas with the same least-privilege scope, update the service's `MONGO_URI`, verify the service starts, then revoke the old user. If `SESSION_SECRET` may have been exposed, replace it with a new random value and restart; this invalidates existing sessions only. If `SETUP_KEY` may have been exposed, replace it in the deployment environment; it cannot create another admin once an admin record exists. Do not run `reset-admins` as part of rotation.
 
 ## If something goes wrong
 | Message | Meaning and fix |
 |---|---|
-| `Set MONGODB_URI and SESSION_SECRET` | `.env` is missing or not filled in |
-| `bad auth` | Wrong database user or password in `MONGODB_URI` |
+| `MONGO_URI must be set` | `.env` is missing or not filled in |
+| `bad auth` | Wrong database user or password in `MONGO_URI` |
 | `Server selection timed out` | Check Atlas Network Access for the app's approved outbound IP/private path |
 | Forgot admin password | Do not run `reset-admins` against production; it removes admin records and sessions. Use a reviewed, backed-up recovery procedure. |
 | Too many attempts | Wait for the rate-limit window to expire |

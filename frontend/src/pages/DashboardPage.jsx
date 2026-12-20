@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {api,apiUrl,cats,photoPage} from '../services.js';
+import {api,apiUrl,API_BASE_URL,cats,photoPage} from '../services.js';
 
 const jsonOptions = (method, body) => ({
   method,
@@ -199,8 +199,8 @@ function Dashboard() {
       <a className="dashboard-home-link" href={import.meta.env.BASE_URL}>← View website</a>
       <img
         className="avatar"
-        src={import.meta.env.VITE_API_URL ? apiUrl('/admin/profile.jpg') : `${import.meta.env.BASE_URL}admin/profile.jpg`}
-        crossOrigin={import.meta.env.VITE_API_URL ? 'use-credentials' : undefined}
+        src={API_BASE_URL ? apiUrl('/admin/profile.jpg') : `${import.meta.env.BASE_URL}admin/profile.jpg`}
+        crossOrigin={API_BASE_URL ? 'use-credentials' : undefined}
         alt="Admin profile"
       />
       <h1>Anil Garfoor Supplier</h1>

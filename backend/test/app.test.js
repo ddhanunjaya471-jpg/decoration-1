@@ -67,6 +67,7 @@ async function createHarness(t, options = {}) {
     adminPassword: options.adminPassword || PASSWORD,
     production: Boolean(options.production),
     frontendOrigin: options.frontendOrigin,
+    isDatabaseReady: options.isDatabaseReady,
   });
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -262,13 +263,38 @@ test("GitHub Pages preflight allows credentialed API requests", async t => {
     headers: {
       Origin: PAGES_ORIGIN,
       "Access-Control-Request-Method": "POST",
-      "Access-Control-Request-Headers": "content-type",
+      "Access-Control-Request-Headers": "content-type, authorization",
     },
   });
 
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("access-control-allow-origin"), PAGES_ORIGIN);
   assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+  assert.match(response.headers.get("access-control-allow-headers"), /content-type/i);
+  assert.match(response.headers.get("access-control-allow-headers"), /authorization/i);
+});
+
+test("database-dependent routes stay registered and return 503 before MongoDB is ready", async t => {
+  const harness = await createHarness(t, { production: true, isDatabaseReady: () => false });
+  const response = await fetch(`${harness.baseUrl}/api/photos`, {
+    headers: { Origin: PAGES_ORIGIN },
+  });
+  const data = await response.json();
+  const preflight = await fetch(`${harness.baseUrl}/api/photos`, {
+    method: "OPTIONS",
+    headers: {
+      Origin: PAGES_ORIGIN,
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "content-type, authorization",
+    },
+  });
+
+  assert.equal(response.status, 503);
+  assert.match(data.error, /Database is temporarily unavailable/);
+  assert.equal(response.headers.get("access-control-allow-origin"), PAGES_ORIGIN);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), PAGES_ORIGIN);
+  assert.match(preflight.headers.get("access-control-allow-headers"), /authorization/i);
 });
 
 test("production login sets a secure cross-site session cookie for GitHub Pages", async t => {

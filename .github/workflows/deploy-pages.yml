@@ -28,7 +28,7 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_API_URL: https://decoration-1-backend.onrender.com
       - name: Include static site assets
         run: |
           mkdir -p frontend/dist/images frontend/dist/seed/photos frontend/dist/fonts
