@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ProfilePhoto } from '../components/SiteComponents.jsx';
 import { useNavigate } from 'react-router-dom';
 import {api,apiUrl,API_BASE_URL,cats,photoPage} from '../services.js';
 
@@ -197,9 +198,8 @@ function Dashboard() {
   return <>
     <header className="top">
       <a className="dashboard-home-link" href={import.meta.env.BASE_URL}>← View website</a>
-      <img
-        className="avatar"
-        src={API_BASE_URL ? apiUrl('/admin/profile.jpg') : `${import.meta.env.BASE_URL}admin/profile.jpg`}
+      <ProfilePhoto
+        src={API_BASE_URL ? apiUrl('/admin/profile.jpg?v=9ae5ef70') : `${import.meta.env.BASE_URL}admin/profile.jpg?v=9ae5ef70`}
         crossOrigin={API_BASE_URL ? 'use-credentials' : undefined}
         alt="Admin profile"
       />

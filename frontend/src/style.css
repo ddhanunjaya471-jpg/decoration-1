@@ -23,7 +23,59 @@ svg .f{fill:currentColor;stroke:none}
 .head{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px}
 .logo{grid-column:1;grid-row:1;width:66px;height:auto}
 .brand{grid-column:1/-1;grid-row:2;text-align:center;min-width:0}
-.owner{grid-column:2;grid-row:1;justify-self:end;width:76px;height:86px;object-fit:cover;border-radius:14px}
+.head .portrait{grid-column:2;grid-row:1;justify-self:end}
+.portrait {
+  display:block;
+  position:relative;
+  width:clamp(96px,19vw,174px);
+  padding:3px;
+  border:1px solid var(--gold);
+  border-radius:24%;
+  background:var(--cream);
+  box-shadow:0 4px 12px #0d33201a;
+  cursor:zoom-in;
+}
+.portrait img,.portrait-preview img{display:block;width:100%;height:auto;border-radius:inherit}
+.portrait svg {
+  position:absolute;
+  right:-2px;
+  bottom:-2px;
+  width:clamp(26px,3vw,34px);
+  height:auto;
+  padding:5px;
+  border-radius:50%;
+  background:var(--green);
+  border:1px solid var(--line);
+  fill:none;
+  stroke:white;
+  stroke-width:2;
+  stroke-linecap:round;
+}
+dialog.portrait-preview {
+  width:min(480px,90vw,80dvh);
+  max-width:none;
+  max-height:none;
+  margin:auto;
+  padding:0;
+  border:0;
+  border-radius:18px;
+  background:var(--green);
+  color:white;
+}
+.portrait-preview::backdrop{background:rgb(4 18 12 / 87%)}
+.portrait-preview button {
+  position:absolute;
+  top:8px;
+  right:8px;
+  border:1px solid #ffffff75;
+  border-radius:50%;
+  width:44px;
+  height:44px;
+  background:#071810ce;
+  color:white;
+  font:28px/1 system-ui;
+}
+html:has(.portrait-preview[open]){overflow:hidden}
 h1{font:600 clamp(1.65rem,9vw,2.75rem)/1.05 "Crimson Pro",serif;color:var(--green)}
 .role{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;color:var(--gold);font:500 clamp(.8rem,3.7vw,1rem) "Crimson Pro",serif;letter-spacing:.06em;flex-wrap:wrap}
 .role .orn{width:28px}
@@ -86,7 +138,6 @@ address{font-style:normal}
   /* 1 unit = 1px of the 1024px-wide design */
   .page{--u:calc(min(100vw,1024px) / 1024);padding:calc(54*var(--u)) calc(28*var(--u)) calc(56*var(--u));border-radius:0}
   .logo{width:calc(144*var(--u));height:auto;margin:calc(4*var(--u)) 0 0 calc(24*var(--u))}
-  .owner{grid-column:3;width:calc(203*var(--u));height:calc(231*var(--u));border-radius:calc(20*var(--u))}
 
   .card{padding:calc(24*var(--u)) calc(30*var(--u));border-radius:calc(28*var(--u))}
   h2{font-size:calc(42*var(--u));margin-bottom:calc(36*var(--u));gap:calc(20*var(--u))}
@@ -117,7 +168,6 @@ address{font-style:normal}
   .bottom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:stretch}
 
   .logo{width:105px;margin:0}
-  .owner{position:static;width:132px;height:150px;border-radius:18px}
 
   .card{height:auto;padding:20px 24px;border-radius:24px}
   h2{font-size:32px;margin-bottom:16px}
@@ -238,7 +288,7 @@ html,body{overflow-x:clip}
 }
 @media(min-width:520px){
   .head{grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(10px,2vw,24px)}
-  .head .owner{grid-column:3}
+  .head .portrait{grid-column:3}
   .brand{grid-area:1 / 2}
   .head h1{font-size:clamp(1.8rem,5.2vw,3.625rem)}
   .head .role{font-size:clamp(.9rem,2.1vw,1.5rem)}

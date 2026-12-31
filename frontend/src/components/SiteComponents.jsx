@@ -9,6 +9,25 @@ function Ornament() {
   </svg>;
 }
 
+export function ProfilePhoto({src, alt, crossOrigin}) {
+  const preview = useRef(null);
+  return <>
+    <button type="button" className="portrait" aria-label={`Enlarge ${alt.toLowerCase()} photo`}
+      aria-haspopup="dialog" onClick={() => preview.current.showModal()}>
+      <img src={src} alt={alt} crossOrigin={crossOrigin} width="480" height="480" />
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="M15 15l6 6M7 10h6M10 7v6" />
+      </svg>
+    </button>
+    <dialog className="portrait-preview" ref={preview} aria-label={alt}
+      onClick={event => { if (event.target === preview.current) preview.current.close(); }}>
+      <img src={src} alt={alt} crossOrigin={crossOrigin} width="480" height="480" />
+      <button type="button" aria-label="Close profile photo" onClick={() => preview.current.close()}>&times;</button>
+    </dialog>
+  </>;
+}
+
 function Header() {
   return <header className="head">
     <a className="logo-link" href="#/admin" aria-label="Admin login">
@@ -19,7 +38,7 @@ function Header() {
       <p className="role"><Ornament /><span>DECORATION SPECIALIST</span><Ornament /></p>
       <p className="tag">Making Your Moments More Special</p>
     </div>
-    <img className="owner" src={`${BASE_URL}images/owner.jpg`} alt="Shop owner" />
+    <ProfilePhoto src={`${BASE_URL}images/owner.jpg?v=9ae5ef70`} alt="Shop owner" />
   </header>;
 }
 
