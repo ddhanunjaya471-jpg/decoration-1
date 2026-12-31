@@ -15,10 +15,6 @@ export function ProfilePhoto({src, alt, crossOrigin}) {
     <button type="button" className="portrait" aria-label={`Enlarge ${alt.toLowerCase()} photo`}
       aria-haspopup="dialog" onClick={() => preview.current.showModal()}>
       <img src={src} alt={alt} crossOrigin={crossOrigin} width="480" height="480" />
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <circle cx="10" cy="10" r="7" />
-        <path d="M15 15l6 6M7 10h6M10 7v6" />
-      </svg>
     </button>
     <dialog className="portrait-preview" ref={preview} aria-label={alt}
       onClick={event => { if (event.target === preview.current) preview.current.close(); }}>

@@ -33,24 +33,9 @@ svg .f{fill:currentColor;stroke:none}
   border-radius:24%;
   background:var(--cream);
   box-shadow:0 4px 12px #0d33201a;
-  cursor:zoom-in;
+  cursor:pointer;
 }
 .portrait img,.portrait-preview img{display:block;width:100%;height:auto;border-radius:inherit}
-.portrait svg {
-  position:absolute;
-  right:-2px;
-  bottom:-2px;
-  width:clamp(26px,3vw,34px);
-  height:auto;
-  padding:5px;
-  border-radius:50%;
-  background:var(--green);
-  border:1px solid var(--line);
-  fill:none;
-  stroke:white;
-  stroke-width:2;
-  stroke-linecap:round;
-}
 dialog.portrait-preview {
   width:min(480px,90vw,80dvh);
   max-width:none;
