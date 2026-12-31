@@ -1,11 +1,12 @@
-import React, {useEffect} from 'react';
+import React, {lazy, Suspense, useEffect} from 'react';
 import {Routes,Route,Navigate,useLocation} from 'react-router-dom';
 import {Home} from './pages/Home.jsx';
-import QRPage from './pages/QRPage.jsx';
-import Login from './pages/LoginPage.jsx';
-import Setup from './pages/SetupPage.jsx';
-import Dashboard from './pages/DashboardPage.jsx';
 import {IS_STATIC_PAGES} from './services.js';
+
+const QRPage = lazy(() => import('./pages/QRPage.jsx'));
+const Login = lazy(() => import('./pages/LoginPage.jsx'));
+const Setup = lazy(() => import('./pages/SetupPage.jsx'));
+const Dashboard = lazy(() => import('./pages/DashboardPage.jsx'));
 export default function App() {
   const { pathname } = useLocation();
 
@@ -16,6 +17,7 @@ export default function App() {
   }, [pathname]);
 
   return (
+    <Suspense fallback={<p role="status">Loading page...</p>}>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/qr.html" element={<QRPage />} />
@@ -24,5 +26,6 @@ export default function App() {
       <Route path="/admin/dashboard" element={IS_STATIC_PAGES ? <Navigate to="/" replace /> : <Dashboard />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

@@ -148,10 +148,14 @@ test("built website assets and local fonts are served by the app", async t => {
   const html = await page.text();
 
   assert.equal(page.status, 200);
+  assert.match(page.headers.get("link"), /photos\?page=1&limit=60.*as=fetch.*use-credentials/);
+  assert.doesNotMatch(page.headers.get("cache-control") || "", /immutable/);
   const assetPaths = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match => match[1]);
   assert.equal(assetPaths.length, 2);
   for (const assetPath of assetPaths) {
-    assert.equal((await fetch(`${harness.baseUrl}${assetPath}`)).status, 200);
+    const asset = await fetch(`${harness.baseUrl}${assetPath}`);
+    assert.equal(asset.status, 200);
+    assert.match(asset.headers.get("cache-control"), /immutable/);
   }
   assert.equal((await fetch(`${harness.baseUrl}/fonts/mukta-latin-400-normal.woff2`)).status, 200);
   const seedPhoto = await fetch(`${harness.baseUrl}/seed/photos/birthday.jpg`);

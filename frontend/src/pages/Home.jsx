@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {api,cats,photoPage,IS_STATIC_PAGES} from '../services.js';
 import {Header,Contact,Viewer} from '../components/SiteComponents.jsx';
 import savedPhotos from '../../seed/photos.json';
@@ -6,6 +6,13 @@ const categoryPosition=Object.fromEntries(Object.keys(cats).map((key,index)=>[ke
 const PHOTO_PAGE_SIZE=60;
 const BASE_URL=import.meta.env.BASE_URL;
 const STATIC_GALLERY=import.meta.env.VITE_STATIC_GALLERY==='true'||IS_STATIC_PAGES;
+const saved=savedPhotos.map((photo,index)=>({
+     id:`saved-${index}-${photo.file}`,
+     category:photo.category,
+     title:photo.title,
+     file:`${BASE_URL}seed/photos/${encodeURIComponent(photo.file)}`,
+     small:`${BASE_URL}seed/photos/${encodeURIComponent(photo.thumb)}`,
+   }));
 function CategoryIcon({category}) {
   const paths = {
     all: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
@@ -22,23 +29,42 @@ function Gallery(){
  const [page,setPage]=useState(1),[hasMore,setHasMore]=useState(false),[loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false);
  const horizontalList=useRef(null);
  const requestId=useRef(0);
- const scrollWithWheel=event=>{
-   if(!event.ctrlKey&&Math.abs(event.deltaY)>Math.abs(event.deltaX)){
+ // Reuse only a complete, recent, live gallery. Paged results still go to the API.
+ const completeGallery=useRef(null);
+ function recentPhotos(key){
+   const snapshot=completeGallery.current;
+   if(!snapshot || Date.now()-snapshot.time>=15000)return null;
+   return key==='all'?snapshot.photos:snapshot.photos.filter(photo=>photo.category===key);
+ }
+ useEffect(()=>{
+   const row=horizontalList.current;
+   if(!row)return;
+   function scrollWithWheel(event){
+     if(event.ctrlKey || event.shiftKey || Math.abs(event.deltaY)<=Math.abs(event.deltaX))return;
+     const remaining=row.scrollWidth-row.clientWidth-row.scrollLeft;
+     // Let the page scroll normally at either end of the carousel.
+     if(event.deltaY>0 ? remaining<=1 : row.scrollLeft<=1)return;
+     if(!event.cancelable)return;
      event.preventDefault();
-     event.currentTarget.scrollLeft+=event.deltaY;
+     const unit=event.deltaMode===1?16:event.deltaMode===2?row.clientWidth:1;
+     row.scrollLeft+=event.deltaY*unit;
    }
- };
+   row.addEventListener('wheel',scrollWithWheel,{passive:false});
+   return()=>row.removeEventListener('wheel',scrollWithWheel);
+ },[category,viewAll]);
  useEffect(()=>{
    const currentRequest=++requestId.current;
    let active=true,retryTimer;
    let retryDelay=3000;
-   const saved=savedPhotos.map((photo,index)=>({
-     id:`saved-${index}-${photo.file}`,
-     category:photo.category,
-     title:photo.title,
-     file:`${BASE_URL}seed/photos/${encodeURIComponent(photo.file)}`,
-     small:`${BASE_URL}seed/photos/${encodeURIComponent(photo.thumb)}`,
-   }));
+
+   const recent=recentPhotos(category);
+   if(recent){
+     setPhotos(recent);
+     setError('');
+     setLoading(false);
+     setLoadingMore(false);
+     return;
+   }
    setPhotos([]);
    setPage(1);
    setHasMore(false);
@@ -60,6 +86,8 @@ function Gallery(){
          category:category==='all'?undefined:category,
        });
        if(!active||currentRequest!==requestId.current)return;
+       completeGallery.current=category==='all' && !latest.hasMore && latest.total===latest.photos.length
+         ? {time:Date.now(),photos:latest.photos} : null;
        setPhotos(latest.photos);
        setPage(latest.page);
        setHasMore(latest.hasMore);
@@ -105,7 +133,7 @@ function Gallery(){
      if(currentRequest===requestId.current)setLoadingMore(false);
    }
  }
- const categoryGroupedPhotos=photos.slice().sort((a,b)=>(categoryPosition[a.category]??Number.MAX_SAFE_INTEGER)-(categoryPosition[b.category]??Number.MAX_SAFE_INTEGER));
+ const categoryGroupedPhotos=useMemo(()=>photos.slice().sort((a,b)=>(categoryPosition[a.category]??Number.MAX_SAFE_INTEGER)-(categoryPosition[b.category]??Number.MAX_SAFE_INTEGER)),[photos]);
  const shown=category==='all'?categoryGroupedPhotos:photos;
  const viewerPhotos=viewAll?categoryGroupedPhotos:shown;
  const wa='https://wa.me/919160150042?text='+encodeURIComponent('Hello, please send me '+(cats[category]||'')+' decoration photos.');
@@ -114,16 +142,17 @@ function Gallery(){
    setViewAll(false);
    setViewer(-1);
    if(nextCategory===category)return;
+   const recent=recentPhotos(nextCategory);
    setCategory(nextCategory);
-   setPhotos([]);
+   setPhotos(recent || []);
    setPage(1);
    setHasMore(false);
-   setLoading(true);
+   setLoading(!recent);
  }
  if(viewAll)return <section id="gallery" className="all-gallery-page" aria-label="All decoration photos">
    {error&&<p className="photo-status" role="status">{error}</p>}
    <div className="all-gallery-heading"><button className="gallery-action back-to-gallery" onClick={()=>setViewAll(false)}>← Back to gallery</button><h2>All Decoration Photos</h2></div>
-   <div className="photo-list">{categoryGroupedPhotos.map((photo,i)=><button key={photo.id} onClick={()=>setViewer(i)}><img src={photo.small||photo.file} alt={photo.title} loading={i<2?'eager':'lazy'}/></button>)}</div>
+   <div className="photo-list">{categoryGroupedPhotos.map((photo,i)=><button key={photo.id} onClick={()=>setViewer(i)}><img src={photo.small||photo.file} alt={photo.title} decoding="async" fetchPriority={i===0?'high':'auto'} loading={i<2?'eager':'lazy'}/></button>)}</div>
    {loading&&!photos.length&&<p role="status">Loading photos...</p>}
    {!loading&&!photos.length&&<div className="empty"><p>{error||'No decoration photos yet.'}</p></div>}
    {loadMoreButton}
@@ -138,12 +167,12 @@ function Gallery(){
      {error&&<p className="photo-status" role="status">{error}</p>}
      {loading&&!photos.length&&<p role="status">Loading photos...</p>}
      {category==='all'?<>
-       <div className="photo-list photo-list-horizontal" ref={horizontalList} onWheel={scrollWithWheel}>
-         {shown.map((photo,i)=><button key={photo.id} onClick={()=>setViewer(i)}><img src={photo.small||photo.file} alt={photo.title} loading={i<2?'eager':'lazy'}/></button>)}
+       <div className="photo-list photo-list-horizontal" ref={horizontalList}>
+         {shown.map((photo,i)=><button key={photo.id} onClick={()=>setViewer(i)}><img src={photo.small||photo.file} alt={photo.title} decoding="async" fetchPriority={i===0?'high':'auto'} loading={i<2?'eager':'lazy'}/></button>)}
        </div>
        <button className="gallery-action view-all-button" onClick={()=>setViewAll(true)}>View All Photos</button>
      </>:<div className="photo-list">
-       {shown.map((photo,i)=><button key={photo.id} onClick={()=>setViewer(i)}><img src={photo.small||photo.file} alt={photo.title} loading={i<2?'eager':'lazy'}/></button>)}
+       {shown.map((photo,i)=><button key={photo.id} onClick={()=>setViewer(i)}><img src={photo.small||photo.file} alt={photo.title} decoding="async" fetchPriority={i===0?'high':'auto'} loading={i<2?'eager':'lazy'}/></button>)}
      </div>}
      {!loading&&!shown.length&&<div className="empty"><p>{error||`${cats[category]||'Decoration'} photos are coming soon.`}</p><a href={wa} target="_blank" rel="noreferrer">Ask for photos on WhatsApp</a></div>}
      {loadMoreButton}

@@ -104,6 +104,18 @@ function createApp({
 
   // ---------- customer website ----------
   app.get("/qr.html", (req, res) => res.sendFile(path.join(frontendBuild, "index.html")));
+  // Only Vite's content-hashed files can safely skip revalidation across releases.
+  app.use("/assets", express.static(path.join(frontendBuild, "assets"), {
+    immutable: true, maxAge: "1y", index: false,
+  }));
+  app.use("/images", express.static(path.join(frontendPublic, "images"), {
+    maxAge: "1h", index: false,
+  }));
+  app.get("/", (_req, res, next) => {
+    // Match the gallery fetch's URL and credentials so the browser can reuse it.
+    res.set("Link", "</api/photos?page=1&limit=60>; rel=preload; as=fetch; crossorigin=use-credentials");
+    next();
+  });
   app.use(express.static(frontendBuild));
   app.use(express.static(frontendPublic));
   app.use("/seed/photos", express.static(path.join(frontendRoot, "seed", "photos"), { index: false }));
@@ -138,7 +150,7 @@ function createApp({
   async function sendImage(req, res, field) {
     const image = await store.getImage(req.params.id, field);
     if (!image) return res.status(404).send("Photo not found");
-    res.set("Cache-Control", "private, no-cache, must-revalidate");
+    res.set("Cache-Control", field === "thumb" ? "private, max-age=60" : "private, no-cache, must-revalidate");
     res.type("image/jpeg").send(image);
   }
   app.get("/photos/:id", (req, res) => sendImage(req, res, "image"));
