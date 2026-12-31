@@ -39,7 +39,7 @@ input[type=text],input[type=password],select{width:100%;min-height:48px;padding:
 .tabs button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--cream);font-weight:600}
 .tabs button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
 .tabs .logout{color:var(--red)}
-main{max-width:1000px;margin:auto;padding:0 12px 110px}
+main:not(.page,.qr-page){max-width:1000px;margin:auto;padding:0 12px 110px}
 .panel{display:grid;gap:14px}
 .drop{display:grid;place-items:center;gap:4px;text-align:center;border:2px dashed var(--gold);border-radius:18px;padding:28px 14px;background:var(--cream);cursor:pointer}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
@@ -66,3 +66,24 @@ dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
   .grid{grid-template-columns:repeat(3,1fr);gap:16px}
 }
 @media (min-width:1000px){.grid{grid-template-columns:repeat(4,1fr)}}
+
+/* Fit forms and action labels to narrow screens and large text. */
+.center{min-height:100svh;grid-template-columns:minmax(0,1fr);padding:clamp(12px,4vw,36px)}
+.center .box,.panel{grid-template-columns:minmax(0,1fr)}
+.center h1,.top h1{font-size:clamp(1.75rem,4vw,2.25rem);overflow-wrap:anywhere}
+.center input,.panel select,.tabs button,.bar button,dialog button{min-width:0}
+.center input{width:100%;font-size:1rem}
+.tabs button,.bar button,dialog button{line-height:1.25;padding:8px clamp(6px,2vw,20px);overflow-wrap:anywhere}
+.tabs,.bar{gap:clamp(6px,1.2vw,12px)}
+.message,.warning,.drop{overflow-wrap:anywhere}
+dialog{max-height:90svh;overflow:auto}
+@media(max-width:480px){
+  .bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .center .box{padding:20px 14px}
+  .tabs{padding:8px}
+  dialog div{grid-template-columns:1fr}
+}
+@media(min-width:1000px){
+  .tabs{max-width:900px}
+  .dashboard-home-link{margin-right:max(0px,calc(50% - 480px))}
+}
