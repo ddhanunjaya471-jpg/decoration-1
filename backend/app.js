@@ -1,5 +1,6 @@
 // The web server: all pages and API routes.
 const express = require("express");
+const { uprightPhoto } = require("./photoOrientation");
 const session = require("express-session");
 const multer = require("multer");
 const sharp = require("sharp");
@@ -150,7 +151,7 @@ function createApp({
     const image = await store.getImage(req.params.id, field);
     if (!image) return res.status(404).send("Photo not found");
     res.set("Cache-Control", field === "thumb" ? "private, max-age=60" : "private, no-cache, must-revalidate");
-    res.type("image/jpeg").send(image);
+    res.type("image/jpeg").send(uprightPhoto(req.params.id, image));
   }
   app.get("/photos/:id", (req, res) => sendImage(req, res, "image"));
   app.get("/photos/:id/thumb", (req, res) => sendImage(req, res, "thumb"));

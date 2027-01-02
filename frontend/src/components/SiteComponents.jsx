@@ -73,7 +73,13 @@ function Contact() {
   </div>;
 }
 
-function Viewer({ photos, index, onClose, onMove }) {
+function Viewer(props) {
+  const photo = props.photos[props.index];
+  // A fresh viewer resets zoom, scroll and manual rotation before the next paint.
+  return photo ? <PhotoViewer key={photo.id} {...props} /> : null;
+}
+
+function PhotoViewer({ photos, index, onClose, onMove }) {
   const [rotation, setRotation] = useState(0);
   const [note, setNote] = useState('');
   const stage = useRef(null);
@@ -94,16 +100,6 @@ function Viewer({ photos, index, onClose, onMove }) {
       clearTimeout(noteTimer.current);
     };
   }, [onMove, onClose]);
-
-  useEffect(() => {
-    setRotation(0);
-    setNote('');
-    if (image.current) {
-      image.current.style.width = '';
-      image.current.style.height = '';
-      image.current.style.transform = '';
-    }
-  }, [index]);
 
   function say(text) {
     setNote(text);
