@@ -7,10 +7,8 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const path = require("path");
 
-const CATEGORIES = {
-  marriage: "Marriage", birthday: "Birthday", mangala: "Mangala Snanam",
-  engagement: "Engagement", entrance_gate: "Entrance Gate",
-};
+const { secondAdmin } = require("./secondAdmin");
+const { CATEGORIES, photoTitle } = require("./photoTitles");
 const DEFAULT_FRONTEND_ORIGIN = "https://ddhanunjaya471-jpg.github.io";
 
 // used when a username is wrong, so both mistakes take the same time
@@ -28,6 +26,7 @@ function createApp({
   setupKey,
   adminUsername,
   adminPassword,
+  secondAdminEnv = {},
   production,
   frontendOrigin = DEFAULT_FRONTEND_ORIGIN,
   isDatabaseReady = () => true,
@@ -220,10 +219,13 @@ function createApp({
       return res.status(503).json({ error: "Set ADMIN_USERNAME and an ADMIN_PASSWORD of 16 to 72 UTF-8 bytes in .env first." });
     }
     const passwordHash = await bcrypt.hash(password, 12);
-    if (!(await store.createAdmins([{ username, passwordHash }]))) {
+    const admins = [{ username, passwordHash }];
+    const extra = await secondAdmin(admins, secondAdminEnv);
+    if (extra) admins.push(extra);
+    if (!(await store.createAdmins(admins))) {
       return res.status(409).json({ error: "An admin account was already created." });
     }
-    res.json({ account: { username, password } }); // returned only during the one-time setup
+    res.json({ account: { username } });
   });
 
   // ---------- login and logout ----------
@@ -305,7 +307,7 @@ function createApp({
       }
       const id = await store.addPhoto({
         category, image, thumb,
-        title: CATEGORIES[category] + " decoration",
+        title: photoTitle(category),
       });
       res.status(201).json({ id });
     } finally {

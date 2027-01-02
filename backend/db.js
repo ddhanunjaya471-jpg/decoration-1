@@ -2,6 +2,7 @@
 const { MongoClient, ObjectId, Binary } = require("mongodb");
 const dns = require("node:dns");
 const crypto = require("node:crypto");
+const { photoTitle } = require("./photoTitles");
 
 async function connect(url) {
   // Some Windows DNS proxies refuse SRV/TXT queries. Allow a resolver list
@@ -127,6 +128,14 @@ async function connect(url) {
         throw error;
       }
     },
+    async appendSecondAdmin(account) {
+      // The size check and insert must happen together, even with two servers.
+      const result = await settings.updateOne(
+        { _id: "admins", list: { $size: 1 }, "list.username": { $ne: account.username } },
+        { $push: { list: account } },
+      );
+      return result.modifiedCount === 1;
+    },
     async removeAdmins() {
       await settings.deleteOne({ _id: "admins" });
     },
@@ -171,7 +180,7 @@ async function connect(url) {
       );
       const rows = await photos.aggregate(pipeline, { allowDiskUse: true }).toArray();
       return {
-        photos: rows.map(row => ({ id: String(row._id), category: row.category, title: row.title })),
+        photos: rows.map(row => ({ id: String(row._id), category: row.category, title: photoTitle(row.category, row.title) })),
         page: currentPage,
         limit,
         total,
@@ -212,6 +221,10 @@ async function connect(url) {
     },
     async setCategory(id, category) {
       if (!ObjectId.isValid(id)) return false;
+      const _id = new ObjectId(id);
+      const photo = await photos.findOne({ _id }, { projection: { title: 1 } });
+      if (!photo) return false;
+      const title = photoTitle(category, photo.title);
       const order = await settings.findOneAndUpdate(
         { _id: `photo-order:${category}` },
         { $inc: { value: 1 } },
@@ -222,7 +235,7 @@ async function connect(url) {
       }
       const result = await photos.updateOne(
         { _id: new ObjectId(id) },
-        { $set: { category, order: order.value } },
+        { $set: { category, title, order: order.value } },
       );
       return result.matchedCount === 1;
     },

@@ -3,6 +3,7 @@ const { MongoStore } = require("connect-mongo");
 const express = require("express");
 const session = require("express-session");
 const { connect } = require("./db");
+const { provisionSecondAdmin } = require("./secondAdmin");
 const { seed } = require("./seed");
 const { createApp } = require("./app");
 const path = require("node:path");
@@ -87,6 +88,7 @@ async function start() {
     setupKey: SETUP_KEY,
     adminUsername: ADMIN_USERNAME,
     adminPassword: ADMIN_PASSWORD,
+    secondAdminEnv: { ADMIN2_USERNAME: process.env.ADMIN2_USERNAME, ADMIN2_PASSWORD: process.env.ADMIN2_PASSWORD },
     production: NODE_ENV === "production",
     frontendOrigin: FRONTEND_ORIGIN,
     isDatabaseReady: database.isReady,
@@ -122,7 +124,8 @@ async function start() {
       await new Promise(resolve => setTimeout(resolve, 10000));
     }
   }
-  if ((await store.getAdmins()).length === 0) {
+  const existingAdmins = await store.getAdmins();
+  if (existingAdmins.length === 0) {
     if (!SETUP_KEY || SETUP_KEY.length < 32) {
       await store.client.close();
       throw new Error("SETUP_KEY must be at least 32 characters before the first admin account is created.");
@@ -132,6 +135,7 @@ async function start() {
       throw new Error("ADMIN_PASSWORD must not exceed bcrypt's 72-byte limit before the first admin account is created.");
     }
   }
+  await provisionSecondAdmin(store, existingAdmins, process.env);
   await seed(store);
   await store.initializePhotoOrder();
   database.setBackingStore(store);

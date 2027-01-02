@@ -430,7 +430,7 @@ test("first-admin setup requires its key and does not cache credentials", async 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(data.account.username, USERNAME);
-  assert.equal(data.account.password, PASSWORD);
+  assert.deepEqual(data, { account: { username: USERNAME } });
 });
 
 test("first-admin setup rejects passwords exceeding bcrypt's UTF-8 byte limit", async t => {
